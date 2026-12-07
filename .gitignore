@@ -1,0 +1,7 @@
+.env
+.venv/
+.idea/
+jobs.db
+jobs_cache.json
+__pycache__/
+test_job.txt
