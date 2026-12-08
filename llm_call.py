@@ -158,10 +158,11 @@ available_tools = {"read_page": read_page, "search_web": search_web}
 
 
 def suggest_build(job_description):
+    URL_PATTERN = r"https?://[^\s)\]|>]+"
     MIN_TOOL_CALLS = 4
     tool_calls_made = 0
     seen_urls = set()
-    seen_urls.update(re.findall(r"https?://[^\s)\]]+", job_description))
+    seen_urls.update(re.findall(URL_PATTERN, job_description))
     total_input_tokens = 0
     total_output_tokens = 0
     conversation = [
@@ -194,7 +195,7 @@ def suggest_build(job_description):
             answer = response.output_text  # NEW: URL check
             print(answer)
 
-            answer_urls = re.findall(r"https?://[^\s)\]]+", answer)
+            answer_urls = re.findall(URL_PATTERN, answer)
             seen_clean = {url.rstrip("/.,") for url in seen_urls}
             unverified = [url for url in answer_urls if url.rstrip("/.,") not in seen_clean]
             if unverified:
@@ -215,7 +216,7 @@ def suggest_build(job_description):
 
             if call.name == "read_page":  # NEW: remember URLs
                 seen_urls.add(arguments["url"])
-            seen_urls.update(re.findall(r"https?://[^\s)\]]+", result))
+            seen_urls.update(re.findall(URL_PATTERN, result))
 
             conversation.append({
                 "type": "function_call_output",
