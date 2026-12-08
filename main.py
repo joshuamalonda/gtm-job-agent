@@ -16,6 +16,7 @@ def setup_database():
             date_posted TEXT,
             build_idea TEXT,
             description TEXT,
+            answer TEXT,
             processed_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -56,11 +57,11 @@ def load_seen_descriptions():
     return [row[0] for row in rows if row[0]]
 
 
-def mark_processed(job):
+def mark_processed(job, answer):
     connection = sqlite3.connect("jobs.db")
     connection.execute(
-        "INSERT OR IGNORE INTO processed_jobs (job_id, company, title, description) VALUES (?, ?, ?, ?)",
-        (job["id"], job["company"]["name"], job["title"], job["description"]),
+        "INSERT OR IGNORE INTO processed_jobs (job_id, company, title, description, answer) VALUES (?, ?, ?, ?, ?)",
+        (job["id"], job["company"]["name"], job["title"], job["description"], answer),
     )
     connection.commit()
     connection.close()
@@ -88,8 +89,7 @@ def run_daily():
     for job in jobs_to_process:
         print(f"\n=== {job['title']} at {job['company']['name']} ===")
         answer = suggest_build(job_to_text(job))
-        print(answer)
-        mark_processed(job)
+        mark_processed(job, answer)
 
 
 run_daily()
