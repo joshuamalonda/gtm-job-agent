@@ -15,18 +15,20 @@ def setup_database():
             listing_url TEXT,
             date_posted TEXT,
             build_idea TEXT,
+            description TEXT,
             processed_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
     return connection
 
 
-def already_processed(connection, job_id):
+def already_processed(job_id):
+    connection = sqlite3.connect("jobs.db")
     row = connection.execute(
         "SELECT 1 FROM processed_jobs WHERE job_id = ?", (job_id,)
     ).fetchone()
+    connection.close()
     return row is not None
-
 
 def job_to_text(job):
     return (
@@ -37,22 +39,57 @@ def job_to_text(job):
         f"{job.get('description', '')}"
     )
 
+def is_near_duplicate(description, seen_descriptions):
+    words = set(description.lower().split())
+    for seen in seen_descriptions:
+        seen_words = set(seen.lower().split())
+        overlap = len(words & seen_words) / len(words | seen_words)
+        if overlap > 0.6:
+            return True
+    return False
+
+
+def load_seen_descriptions():
+    connection = sqlite3.connect("jobs.db")
+    rows = connection.execute("SELECT description FROM processed_jobs").fetchall()
+    connection.close()
+    return [row[0] for row in rows if row[0]]
+
+
+def mark_processed(job):
+    connection = sqlite3.connect("jobs.db")
+    connection.execute(
+        "INSERT OR IGNORE INTO processed_jobs (job_id, company, title, description) VALUES (?, ?, ?, ?)",
+        (job["id"], job["company"]["name"], job["title"], job["description"]),
+    )
+    connection.commit()
+    connection.close()
+
 
 def run_daily():
-    connection = setup_database()
-    new_jobs = [job for job in fetch_gtm_jobs_cached() if not already_processed(connection, job["id"])]
-    print(f"{len(new_jobs)} new jobs, processing up to {MAX_JOBS_PER_RUN}")
+    setup_database()
+    jobs = fetch_gtm_jobs_cached()
+    seen_descriptions = load_seen_descriptions()
 
-    for job in new_jobs[:MAX_JOBS_PER_RUN]:
+    jobs_to_process = []
+    for job in jobs:
+        if already_processed(job["id"]):
+            continue
+        if is_near_duplicate(job["description"], seen_descriptions):
+            print(f"Skipping {job['company']['name']}: same ad as one already seen")
+            continue
+        jobs_to_process.append(job)
+        seen_descriptions.append(job["description"])
+        if len(jobs_to_process) == MAX_JOBS_PER_RUN:
+            break
+
+    print(f"{len(jobs_to_process)} new jobs to process")
+
+    for job in jobs_to_process:
         print(f"\n=== {job['title']} at {job['company']['name']} ===")
-        build_idea = suggest_build(job_to_text(job))
-        connection.execute(
-            "INSERT INTO processed_jobs (job_id, title, company, listing_url, date_posted, build_idea) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (job["id"], job["title"], job["company"]["name"],
-             job.get("listing_url"), job.get("date_posted"), build_idea),
-        )
-        connection.commit()
+        answer = suggest_build(job_to_text(job))
+        print(answer)
+        mark_processed(job)
 
 
 run_daily()

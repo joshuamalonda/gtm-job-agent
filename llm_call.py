@@ -51,6 +51,7 @@ Rules:
 - If you can't find enough information, say so instead of making it up.
 - Josh builds in Python with APIs and webhooks, using Claude Code. Don't suggest
   n8n, Zapier, Make or other no-code tools.
+- Keep the whole answer under 350 words. Use short bullet points, no tables (it's posted to Slack).
 
 Your final answer must include:
 - company: name and one line on what they sell
@@ -158,6 +159,7 @@ def suggest_build(job_description):
     MIN_TOOL_CALLS = 4
     tool_calls_made = 0
     seen_urls = set()
+    seen_urls.update(re.findall(r"https?://[^\s)\]]+", job_description))
     total_input_tokens = 0
     total_output_tokens = 0
     conversation = [
@@ -182,8 +184,9 @@ def suggest_build(job_description):
             if tool_calls_made < MIN_TOOL_CALLS:
                 print(f"Only {tool_calls_made} tool calls - sending it back.")
                 conversation.append({"role": "user", "content":
-                    "Not enough research yet. Read their customer stories and check "
-                    "what public data exists about their customers, then answer."})
+                   "Not enough research yet. Make at least 4 tool calls in total, "
+                   "then write your final answer from scratch. "
+                   "The reader never sees earlier drafts, so don't mention them."})
                 continue
 
             answer = response.output_text  # NEW: URL check
@@ -221,5 +224,3 @@ def suggest_build(job_description):
         print("Stopped: hit the 10 step limit.")
     return "Stopped: hit the 10-step limit."
 
-job_description = open("test_job.txt").read()
-print(suggest_build(job_description))
