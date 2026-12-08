@@ -7,11 +7,12 @@ from slack_message import send_to_slack
 DATA_DIR = os.getenv("DATA_DIR", ".")
 DATABASE_FILE = os.path.join(DATA_DIR, "jobs.db")
 
-MAX_JOBS_PER_RUN = 3   # keep it small while testing, so it can't run up a bill
+MAX_JOBS_PER_RUN = 1   # keep it small while testing, so it can't run up a bill
 
 def setup_database():
-    connection = sqlite3.connect("jobs.db")
-    connection.execute("""
+    connection = sqlite3.connect(DATABASE_FILE)
+    try:
+        connection.execute("""
         CREATE TABLE IF NOT EXISTS processed_jobs (
             job_id TEXT PRIMARY KEY,
             title TEXT,
@@ -24,15 +25,19 @@ def setup_database():
             processed_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    return connection
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def already_processed(job_id):
-    connection = sqlite3.connect("jobs.db")
-    row = connection.execute(
+    connection = sqlite3.connect(DATABASE_FILE)
+    try:
+        row = connection.execute(
         "SELECT 1 FROM processed_jobs WHERE job_id = ?", (job_id,)
-    ).fetchone()
-    connection.close()
+        ).fetchone()
+    finally:
+        connection.close()
     return row is not None
 
 def job_to_text(job):
@@ -55,20 +60,34 @@ def is_near_duplicate(description, seen_descriptions):
 
 
 def load_seen_descriptions():
-    connection = sqlite3.connect("jobs.db")
-    rows = connection.execute("SELECT description FROM processed_jobs").fetchall()
-    connection.close()
+    connection = sqlite3.connect(DATABASE_FILE)
+    try:
+        rows = connection.execute("SELECT description FROM processed_jobs").fetchall()
+    finally:
+        connection.close()
     return [row[0] for row in rows if row[0]]
 
 
 def mark_processed(job, answer):
-    connection = sqlite3.connect("jobs.db")
-    connection.execute(
-        "INSERT OR IGNORE INTO processed_jobs (job_id, company, title, description, answer) VALUES (?, ?, ?, ?, ?)",
-        (job["id"], job["company"]["name"], job["title"], job["description"], answer),
-    )
-    connection.commit()
-    connection.close()
+    connection = sqlite3.connect(DATABASE_FILE)
+    try:
+        connection.execute(
+            """INSERT OR IGNORE INTO processed_jobs
+               (job_id, title, company, listing_url, date_posted, description, answer)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (
+                job["id"],
+                job["title"],
+                job["company"]["name"],
+                job.get("listing_url"),
+                job.get("date_posted"),
+                job.get("description"),
+                answer,
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def run_daily():
@@ -90,11 +109,21 @@ def run_daily():
 
     print(f"{len(jobs_to_process)} new jobs to process")
 
-    for job in jobs_to_process:
-        print(f"\n=== {job['title']} at {job['company']['name']} ===")
-        answer = suggest_build(job_to_text(job))
-        send_to_slack(job, answer)
-        mark_processed(job, answer)
+    jobs_succeeded = 0
+    jobs_failed = 0
+    try:
+        for job in jobs_to_process:
+            print(f"\n=== {job['title']} at {job['company']['name']} ===")
+            try:
+                answer = suggest_build(job_to_text(job))
+                send_to_slack(job, answer)
+                mark_processed(job, answer)
+                jobs_succeeded += 1
+            except Exception as error:
+                jobs_failed += 1
+                print(f"❌ Failed on {job['company']['name']}: {error}")
+    finally:
+        print(f"\nRun finished: {jobs_succeeded} succeeded, {jobs_failed} failed")
 
 
 run_daily()

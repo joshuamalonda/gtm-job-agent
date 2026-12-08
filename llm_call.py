@@ -7,9 +7,11 @@ from bs4 import BeautifulSoup
 import re
 
 load_dotenv()
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), max_retries=3, timeout=60)
 
 MODEL = "gpt-6.2-astra"
+
+REQUIRED_FIELDS = ["*What they sell:*", "*Build idea:*", "*Signal:*", "*Data sources:*"]
 
 system_prompt = """
 You help Josh, a GTM engineer, land GTM engineering roles by building something
@@ -81,6 +83,10 @@ def read_page(url):
             timeout=15,
         )
         response.raise_for_status()
+    except requests.exceptions.Timeout:
+        return f"Could not read {url}: page took too long. Try another source."
+    except requests.exceptions.HTTPError as error:
+        return f"Could not read {url}: site returned {error.response.status_code}."
     except requests.RequestException as error:
         return f"Could not read {url}: {error}"
 
@@ -103,8 +109,20 @@ def search_web(query):
             timeout=20,
         )
         response.raise_for_status()
+        search_results = response.json().get("results", [])
+    except requests.exceptions.Timeout:
+        return "Search failed: took too long. Try a shorter query."
+    except requests.exceptions.HTTPError as error:
+        status_code = error.response.status_code
+        if status_code == 401:
+            return "Search failed: the Exa API key is missing or wrong."
+        if status_code == 429:
+            return "Search failed: too many searches. Use read_page on a URL you already have."
+        return f"Search failed: Exa returned {status_code}."
     except requests.RequestException as error:
         return f"Search failed: {error}"
+    except ValueError:
+        return "Search failed: Exa sent back something that wasn't JSON."
 
     results = []
     for result in response.json().get("results", []):
@@ -161,6 +179,7 @@ def suggest_build(job_description):
     URL_PATTERN = r"https?://[^\s)\]|>]+"
     MIN_TOOL_CALLS = 4
     tool_calls_made = 0
+    format_retry_used = False
     seen_urls = set()
     seen_urls.update(re.findall(URL_PATTERN, job_description))
     total_input_tokens = 0
@@ -195,6 +214,16 @@ def suggest_build(job_description):
             answer = response.output_text  # NEW: URL check
             print(answer)
 
+            missing_fields = [field for field in REQUIRED_FIELDS if field not in answer]
+            if missing_fields and not format_retry_used:
+                format_retry_used = True
+                print(f"Answer missing {missing_fields} - asking for a rewrite.")
+                conversation.append({
+                    "role": "user",
+                    "content": f"Your answer is missing these fields: {', '.join(missing_fields)}. Rewrite the full answer in the required format.",
+                })
+                continue
+
             answer_urls = re.findall(URL_PATTERN, answer)
             seen_clean = {url.rstrip("/.,") for url in seen_urls}
             unverified = [url for url in answer_urls if url.rstrip("/.,") not in seen_clean]
@@ -212,7 +241,12 @@ def suggest_build(job_description):
             tool_calls_made += 1
             arguments = json.loads(call.arguments)
             print(f"Step {step + 1}: {call.name} {arguments}")
-            result = available_tools[call.name](**arguments)
+            try:
+                arguments = json.loads(call.arguments)
+                result = available_tools[call.name](**arguments)
+            except Exception as error:
+                result = f"Tool error: {error}. Try a different query or source."
+                print(f"⚠️ {call.name} failed: {error}")
 
             if call.name == "read_page":  # NEW: remember URLs
                 seen_urls.add(arguments["url"])
