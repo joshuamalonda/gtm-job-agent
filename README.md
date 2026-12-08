@@ -1,4 +1,4 @@
-# GTM Job Agent
+# GTME Job Agent
 
 An AI agent that reads GTM Engineer job postings and suggests one small,
 buildable project for each company, using only public data.
