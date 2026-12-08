@@ -3,6 +3,15 @@ import requests # Library for sending HTTP requests (GET, POST etc.# ) to APIs
 import json
 from dotenv import load_dotenv # Loads the variables in .env so os.getenv can read them
 from datetime import date, timedelta # importing date and time
+import time
+
+# settings
+DATA_DIR = os.getenv("DATA_DIR", ".")
+CACHE_FILE = os.path.join(DATA_DIR, "jobs_cache.json")
+CACHE_MAX_AGE_HOURS = 12
+SEARCH_TERMS = ["GTM Engineer", "Go-To-Market Engineer"]
+DAYS_BACK = 30            # first run: last week. Later, daily runs can use 2
+MAX_PAGES_PER_SEARCH = 2
 
 load_dotenv()
 api_key = os.getenv("RAPIDAPI_KEY") # Gets the API key from the env file
@@ -13,10 +22,6 @@ headers = {"x-rapidapi-key": api_key,
            }
 
 url = "https://ats-jobs-db.p.rapidapi.com/api/jobs"
-
-SEARCH_TERMS = ["GTM Engineer", "Go-To-Market Engineer"]
-DAYS_BACK = 30            # first run: last week. Later, daily runs can use 2
-MAX_PAGES_PER_SEARCH = 2 # GTM roles are rarer than SDR, so 2 pages is plenty
 
 
 # Fetches every page of results for one search, and returns all the jobs in one list, the params allows us to get the data we need from the API
@@ -66,10 +71,14 @@ def fetch_gtme_jobs(days_back=DAYS_BACK):
     print(f"{len(jobs_by_id)} unique GTM jobs found")
     return list(jobs_by_id.values())
 
-CACHE_FILE = "jobs_cache.json"
+def cache_is_fresh(path):
+    if not os.path.exists(path):
+        return False
+    age_in_hours = (time.time() - os.path.getmtime(path)) / 3600
+    return age_in_hours < CACHE_MAX_AGE_HOURS
 
 def fetch_gtme_jobs_cached():
-    if os.path.exists(CACHE_FILE):
+    if cache_is_fresh(CACHE_FILE):
         print("Using cached jobs (delete jobs_cache.json to fetch fresh ones)")
         with open(CACHE_FILE) as cache:
             return json.load(cache)

@@ -1,9 +1,11 @@
 import sqlite3
+import os
 from fetch_jobs import fetch_gtme_jobs_cached
 from llm_call import suggest_build
 from slack_message import send_to_slack
 
-
+DATA_DIR = os.getenv("DATA_DIR", ".")
+DATABASE_FILE = os.path.join(DATA_DIR, "jobs.db")
 
 MAX_JOBS_PER_RUN = 3   # keep it small while testing, so it can't run up a bill
 

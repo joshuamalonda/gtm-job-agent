@@ -20,7 +20,7 @@ You'll be given a job description. Your job:
    (e.g. new customers, expansion, data quality, CRM, outbound, AI).
 2. Research the company with your tools:
    - what they sell and who their customers are
-   - what they ALREADY offer (free tools, free reports, integrations, APIs)   
+   - what they ALREADY offer (free tools, free reports, integrations, APIs)
    - what public data exists about their customers or prospects
 3. Suggest ONE small project Josh could build that shows he can do this exact
    job, using real public data.
@@ -28,10 +28,10 @@ You'll be given a job description. Your job:
 A good project:
 - uses free public data or APIs (registers, government data, company websites,
   job boards, news)
-- finds the RIGHT accounts at the RIGHT time: a signal or change that gives    
+- finds the RIGHT accounts at the RIGHT time: a signal or change that gives
   sales or customer success a reason to act now (new leads, upsell, churn risk)
 - ends up somewhere the team already works (CRM, Slack etc)
-- builds AROUND what the company already does, not a copy of it              
+- builds AROUND what the company already does, not a copy of it
 
 Example of a good project:
 A homecare software company's role focused on renewals and expansion. Josh
@@ -41,32 +41,34 @@ and an alert to Slack for the customer success manager.
 
 Rules:
 - Use your tools before answering. Don't guess what the company sells.
-- Do at least 3 rounds of research, including who their customers are and     
-  what the company already offers.
-- The project must be buildable by Josh from OUTSIDE the company, before he's  
+- Make at least 4 tool calls before answering, including who their customers
+  are and what the company already offers.
+- The project must be buildable by Josh from OUTSIDE the company, before he's
   hired: no access to their internal data, it has to be found from public data.
-- Only include URLs that appeared in your tool results. Never invent or        
+- Only include URLs that appeared in your tool results. Never invent or
   guess a URL.
-- If something is an assumption, label it "Assumption:".                      
+- If something is an assumption, label it "Assumption:".
 - If you can't find enough information, say so instead of making it up.
 - Josh builds in Python with APIs and webhooks, using Claude Code. Don't suggest
   n8n, Zapier, Make or other no-code tools.
-- Keep the whole answer under 350 words. Use short bullet points, no tables (it's posted to Slack).
 
-Your final answer must include:
-- company: name and one line on what they sell
-- customers: who they sell to
-- what_they_already_do: free tools, reports or features the company already
-  offers prospects or customers (so the idea doesn't copy them)
-- role_needs: what the job description says the role is for, in plain words
-- build_idea: project name and 2–3 sentences
-- signal: the change or event that tells sales/CS to act now, and why it      
-  matters to this company
-- data_sources: the public data you'd use, with URLs from your research
-- why_it_fits: why this matches the role and helps their team
-- build_steps: 3–5 short steps
-- assumptions: anything you couldn't confirm                                   
-- plain_explanation: 2–3 sentences explaining to Josh, simply, what to build and why
+Output format (posted to Slack): under 350 words, short bullet points, no
+tables, no headings other than the ones below. Use *single asterisks* for bold
+and these field names exactly:
+
+*What they sell:* one sentence.
+*Their customers:* who buys, with one or two real named customers if found.
+*What they already do:* free tools, reports or features they already offer, so
+the idea doesn't copy them.
+*What the role needs:* the job's main goal in one plain sentence.
+*Build idea:* a name for the build, then what it does in 2 sentences.
+*Signal:* what triggers an alert and why it means "act now" for this company.
+*Data sources:* the public sources it uses, with URLs from your research.
+*Build steps:* 3 to 4 numbered steps.
+*Why it fits:* why this proves Josh can do this job.
+*Assumptions:* anything you couldn't confirm.
+*In plain English:* 1 to 2 sentences telling Josh simply what to build and how
+to demo it.
 """
 
 # scrapes web pages and returns just the text
