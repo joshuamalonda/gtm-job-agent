@@ -58,7 +58,7 @@ def fetch_all_pages(search_term, days_back): # Search term could be SDR or BDR
     return all_jobs
 
 
-def fetch_gtm_jobs(days_back=DAYS_BACK):
+def fetch_gtme_jobs(days_back=DAYS_BACK):
     jobs_by_id = {}
     for search_term in SEARCH_TERMS:
         for job in fetch_all_pages(search_term, days_back):
@@ -68,12 +68,12 @@ def fetch_gtm_jobs(days_back=DAYS_BACK):
 
 CACHE_FILE = "jobs_cache.json"
 
-def fetch_gtm_jobs_cached():
+def fetch_gtme_jobs_cached():
     if os.path.exists(CACHE_FILE):
         print("Using cached jobs (delete jobs_cache.json to fetch fresh ones)")
         with open(CACHE_FILE) as cache:
             return json.load(cache)
-    jobs = fetch_gtm_jobs()
+    jobs = fetch_gtme_jobs()
     with open(CACHE_FILE, "w") as cache:
         json.dump(jobs, cache, indent=2)
     return jobs

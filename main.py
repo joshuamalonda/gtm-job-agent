@@ -1,5 +1,5 @@
 import sqlite3
-from fetch_jobs import fetch_gtm_jobs_cached
+from fetch_jobs import fetch_gtme_jobs_cached
 from llm_call import suggest_build
 
 
@@ -69,7 +69,7 @@ def mark_processed(job, answer):
 
 def run_daily():
     setup_database()
-    jobs = fetch_gtm_jobs_cached()
+    jobs = fetch_gtme_jobs_cached()
     seen_descriptions = load_seen_descriptions()
 
     jobs_to_process = []
