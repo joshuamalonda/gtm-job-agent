@@ -1,6 +1,8 @@
 import sqlite3
 from fetch_jobs import fetch_gtme_jobs_cached
 from llm_call import suggest_build
+from slack_message import send_to_slack
+
 
 
 MAX_JOBS_PER_RUN = 3   # keep it small while testing, so it can't run up a bill
@@ -89,6 +91,7 @@ def run_daily():
     for job in jobs_to_process:
         print(f"\n=== {job['title']} at {job['company']['name']} ===")
         answer = suggest_build(job_to_text(job))
+        send_to_slack(job, answer)
         mark_processed(job, answer)
 
 
