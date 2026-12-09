@@ -7,7 +7,7 @@ from slack_message import send_to_slack
 DATA_DIR = os.getenv("DATA_DIR", ".")
 DATABASE_FILE = os.path.join(DATA_DIR, "jobs.db")
 
-MAX_JOBS_PER_RUN = 1   # keep it small while testing, so it can't run up a bill
+MAX_JOBS_PER_RUN = 3
 
 def setup_database():
     connection = sqlite3.connect(DATABASE_FILE)
